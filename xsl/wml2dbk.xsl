@@ -385,6 +385,14 @@
       <xsl:apply-templates mode="#current"/>
     </xsl:element>
   </xsl:template>
+
+  <!-- Standalone simple fields do not pass through the complex-field instruction merger. -->
+  <xsl:template match="w:fldSimple[matches(@w:instr, '^\s*NOTEREF\s', 'i')]"
+                mode="docx2hub:field-functions" priority="2">
+    <NOTEREF xmlns="" fldArgs="{replace(@w:instr, '^\s*\w+\s+', '')}">
+      <xsl:apply-templates mode="#current"/>
+    </NOTEREF>
+  </xsl:template>
   
   <xsl:template match="w:p/w:r/@*[not(name() = $docx2hub:toggle-prop-names)]" mode="docx2hub:remove-redundant-run-atts">
     <xsl:variable name="self-name" select="name()"/>
@@ -1105,6 +1113,45 @@
   
   <xsl:variable name="mail-regex" as="xs:string" select="'^[-a-zA-Z0-9.!#$~_]+@[-a-zA-Z0-9]+\.[a-zA-Z0-9]+$'"/>
   
+  <xsl:key name="docx2hub:bookmarkEnd" match="w:bookmarkEnd" use="@w:id"/>
+
+  <!-- NOTEREF identifies a bookmarked note mark, independently of its saved text or style.
+       The \f and \h switches only affect formatting/linking; \p requests position text.
+       Resolve the actual bookmarked reference and its note body, never the bookmark spelling.
+       An unresolved or ambiguous range retains the existing literal-link behavior. -->
+  <xsl:function name="docx2hub:noteref-role" as="xs:string?">
+    <xsl:param name="field" as="element()"/>
+    <xsl:param name="tokens" as="xs:string*"/>
+    <xsl:variable name="starts" as="element(w:bookmarkStart)*"
+      select="key('docx2hub:bookmarkStart-by-name', docx2hub:normalize-name-for-id($tokens[1]), root($field))"/>
+    <xsl:if test="not($tokens = '\p') and count($starts) eq 1">
+      <xsl:variable name="start" select="$starts[1]" as="element(w:bookmarkStart)"/>
+      <xsl:variable name="story" as="element()"
+        select="$start/ancestor::*[self::w:footnote or self::w:endnote or self::w:hdr or self::w:ftr
+                                  or parent::document-node()][1]"/>
+      <xsl:variable name="ends" as="element(w:bookmarkEnd)*"
+        select="key('docx2hub:bookmarkEnd', $start/@w:id, root($field))[. >> $start]
+                   [ancestor::*[self::w:footnote or self::w:endnote or self::w:hdr or self::w:ftr
+                                or parent::document-node()][1] is $story]"/>
+      <xsl:if test="count($ends) eq 1">
+        <xsl:variable name="marks" as="element()*"
+          select="$start/following::*[self::w:footnoteReference or self::w:endnoteReference][. &lt;&lt; $ends[1]]"/>
+        <xsl:if test="count($marks) eq 1">
+          <xsl:choose>
+            <xsl:when test="$marks/self::w:footnoteReference
+                            and count(key('footnote-by-id', $marks/@w:id, root($field))) eq 1">
+              <xsl:sequence select="'FootnoteReference'"/>
+            </xsl:when>
+            <xsl:when test="$marks/self::w:endnoteReference
+                            and count(key('endnote-by-id', $marks/@w:id, root($field))) eq 1">
+              <xsl:sequence select="'EndnoteReference'"/>
+            </xsl:when>
+          </xsl:choose>
+        </xsl:if>
+      </xsl:if>
+    </xsl:if>
+  </xsl:function>
+
   <xsl:template match="*[@fldArgs]" mode="wml-to-dbk tables" name="docx2hub:default-field-function-handler">
     <xsl:variable name="tokens" as="xs:string*">
       <xsl:analyze-string select="(@fldArgs, ' ')[ . ne ''][1]" regex="&quot;(.*?)&quot;">
@@ -1345,8 +1392,10 @@
                 <xsl:when test="$func/@attrib">
                   <xsl:variable name="attrib-value" select="replace($tokens[position() = $func/@value], '&quot;', '')"/>
                   <xsl:attribute name="{$func/@attrib}" select="if ($func/@attrib = 'linkend') then docx2hub:normalize-name-for-id($attrib-value) else $attrib-value"/>
-                  <xsl:if test="$func/@role">
-                    <xsl:attribute name="role" select="$func/@role"/>
+                  <xsl:variable name="role" as="xs:string?"
+                    select="if (self::NOTEREF) then docx2hub:noteref-role(., $tokens) else $func/@role"/>
+                  <xsl:if test="$role">
+                    <xsl:attribute name="role" select="$role"/>
                   </xsl:if>
                   <xsl:apply-templates mode="#current"/>
                 </xsl:when>

@@ -33,6 +33,13 @@ class ImporterRegressionTest {
     @TestFactory
     fun sourcePathFunctions(): List<DynamicTest> = versions("functions" to PathScenarios::functions)
 
+    @TestFactory
+    fun noteReferences(): List<DynamicTest> =
+        versions(
+            "note-references" to NoteReferenceScenarios::references,
+            "simple-note-references" to NoteReferenceScenarios::simpleReferences,
+        )
+
     @Test
     fun evidencePathCharacters() {
         val special = ImporterEnvironment(environment.evidence.resolve("ampersand & apostrophe '"))

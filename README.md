@@ -14,6 +14,14 @@ If you want to include this library in your XProc pipeline, please refer to this
   adds no indentation whitespace to mixed content.
 - In the `docx2hub:join-runs` mode, endnote IDs use the `en-` prefix and footnote
   IDs use `fn-`; the endnote rule takes precedence without an ambiguous match.
+- Complex and simple `NOTEREF` fields retain `FootnoteReference` or
+  `EndnoteReference` on the Hub link when their bookmark range identifies one
+  actual note reference with an available note body. The role comes from that
+  reference's kind, independently of bookmark spelling, saved text or styling.
+  The `\p` position switch retains literal-link behavior; `\f` and `\h` do not
+  change marker identity. Ordinary hyperlinks, `REF` and `PAGEREF` keep their
+  existing behavior, including numeric and Roman-numeral labels. Unresolved or
+  ambiguous note targets retain literal links without an inferred reference role.
 - Source-path sibling positions count lexical names, including prefixes, so
   `w:p` and `q:p` have separate positions even when they share a namespace.
   Wide sibling groups use indexed positions; small groups and nodes outside
@@ -44,11 +52,10 @@ tests/jvm/gradlew -p tests/jvm check --no-daemon
 
 The harness executes real Saxon HE 12.10 child processes against both historical
 baselines (`29e264dafd09dc684d903005feaa4e4cc693f4b1` and
-`68b4ec45624e918a357c5a628bed6c3ec3158669`) and the current importer. Each has
-10 scenarios: compile, decimal widths, fractional points, notes, named debug
-serialization, source locations, missing settings, missing font table, both
-source-path overloads, and table conversion. All 30 outcomes are required;
-baselines must reproduce their known failures and the current source must pass.
+`68b4ec45624e918a357c5a628bed6c3ec3158669`) and the current importer. The
+scenario definitions live in
+[ImporterRegressionTest.kt](tests/jvm/src/test/kotlin/org/cartavelio/docx2hub/ImporterRegressionTest.kt).
+Baselines must reproduce their known failures and the current source must pass.
 
 Four further current-source cases cover both optional parts missing, the exact
 64/65-child indexing boundary, and wide secondary-document fallback. Assertions
@@ -63,6 +70,21 @@ Twelve property-mapping cases exercise the actual `docx2hub:add-props` attribute
 template: literal and encoded roots, notes, reserved characters, authored Unicode
 XPath names, already encoded caller paths, and empty, missing, nonmatching and
 embedded-base behavior. These focused tests do not establish full consumer parity.
+
+The CC0 synthetic note-reference package in
+[NoteReferenceFixtures.kt](tests/jvm/src/main/kotlin/org/cartavelio/docx2hub/NoteReferenceFixtures.kt)
+exercises split complex instructions with unstyled saved results and standalone
+simple fields. Six executions cover the two historical baselines and current
+source through the actual importer stages, from `insert-xpath` and relationship
+loading through property mapping, field nesting, WML conversion and `join-runs`,
+in the order used by `docx2hub.xpl`. Repeated footnote/endnote references share
+their real note bodies, while deliberately reversed bookmark names prevent
+name-based classification. Controls preserve explicit numeric/Roman/prose links,
+page and position fields, unresolved and ambiguous ranges, and missing note bodies.
+The historical sources must reproduce lost roles (and missing simple-field links);
+the current source must preserve the expected semantic roles and all saved text.
+This executes the normal XSLT handlers without source patches or handler stubs;
+it does not execute the XProc transport or establish renderer/PDF acceptance.
 
 Evidence (exact commands, exit statuses, logs and XML) is retained outside the
 source checkout; the directory is printed by the test JVM. Choose a fresh
@@ -79,6 +101,7 @@ Focused behavior check, formatting, and non-writing quality checks:
 ```sh
 tests/jvm/gradlew -p tests/jvm test --tests '*ImporterRegressionTest.widths' --no-daemon
 tests/jvm/gradlew -p tests/jvm test --tests '*ImporterRegressionTest.propertySourcePaths' --no-daemon
+tests/jvm/gradlew -p tests/jvm test --tests '*ImporterRegressionTest.noteReferences' --no-daemon
 tests/jvm/gradlew -p tests/jvm ktlintFormat --no-daemon
 tests/jvm/gradlew -p tests/jvm ktlintCheck detektMain detektTest --no-daemon
 ```
@@ -89,4 +112,7 @@ Compilation during development: `tests/jvm/gradlew -p tests/jvm compileKotlin co
 The property-path implementation/test pair is
 [map-props.xsl](xsl/modules/prop-mapping/map-props.xsl) and
 [PropertyPathScenarios.kt](tests/jvm/src/main/kotlin/org/cartavelio/docx2hub/PropertyPathScenarios.kt).
+The note-reference implementation/test pair is
+[wml2dbk.xsl](xsl/wml2dbk.xsl) and
+[NoteReferenceScenarios.kt](tests/jvm/src/main/kotlin/org/cartavelio/docx2hub/NoteReferenceScenarios.kt).
 New harness code has warnings-as-errors, no suppressions and no analyzer baseline.
