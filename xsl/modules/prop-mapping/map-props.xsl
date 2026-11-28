@@ -40,7 +40,9 @@
   </xsl:template>
   
   <xsl:template match="@srcpath" mode="docx2hub:add-props">
-    <xsl:attribute name="srcpath" select="substring-after(., escape-html-uri(/w:root/@xml:base))" />
+    <xsl:attribute name="srcpath" select="if (starts-with(., /w:root/@xml:base))
+                                         then substring-after(., /w:root/@xml:base)
+                                         else substring-after(., escape-html-uri(/w:root/@xml:base))" />
   </xsl:template>
 
   <xsl:template match="w:body" mode="docx2hub:add-props">
