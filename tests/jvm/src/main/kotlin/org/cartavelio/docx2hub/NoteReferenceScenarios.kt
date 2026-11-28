@@ -42,16 +42,21 @@ object NoteReferenceScenarios {
         simple: Boolean,
     ) {
         val input = NoteReferenceFixtures.packageDocument(case.directory.resolve("package"), simple)
-        val (output) =
+        val (output, log) =
             case.execute(
                 Transform(
                     pipeline(case),
                     input,
                     options =
                         case.sourceOptions(input) +
-                            listOf("base-dir=${input.parent.toUri()}", "debug=no"),
+                            listOf(
+                                "base-dir=${input.parent.toUri()}",
+                                "collection-uri=${case.environment.evidence.toUri()}?select=catalog.xml",
+                                "debug=no",
+                            ),
                 ),
             )
+        check("FODC0002" !in log) { "Importer fixture must resolve its normal input collection: $log" }
         val elements = Xml.elements(Xml.parse(output))
         val paras = elements.filter { it.localName == "para" }
         for (example in NoteReferenceFixtures.examples) {
