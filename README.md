@@ -52,11 +52,10 @@ tests/jvm/gradlew -p tests/jvm check --no-daemon
 
 The harness executes real Saxon HE 12.10 child processes against both historical
 baselines (`29e264dafd09dc684d903005feaa4e4cc693f4b1` and
-`68b4ec45624e918a357c5a628bed6c3ec3158669`) and the current importer. Each has
-10 scenarios: compile, decimal widths, fractional points, notes, named debug
-serialization, source locations, missing settings, missing font table, both
-source-path overloads, and table conversion. All 30 outcomes are required;
-baselines must reproduce their known failures and the current source must pass.
+`68b4ec45624e918a357c5a628bed6c3ec3158669`) and the current importer. The
+scenario definitions live in
+[ImporterRegressionTest.kt](tests/jvm/src/test/kotlin/org/cartavelio/docx2hub/ImporterRegressionTest.kt).
+Baselines must reproduce their known failures and the current source must pass.
 
 Four further current-source cases cover both optional parts missing, the exact
 64/65-child indexing boundary, and wide secondary-document fallback. Assertions
