@@ -50,6 +50,15 @@ class ImporterRegressionTest {
             "wide-secondary" to PathScenarios::wideSecondary,
         ).map { (name, scenario) -> test(environment.versions.single { !it.baseline }, name, scenario) }
 
+    @TestFactory
+    fun propertySourcePaths(): List<DynamicTest> =
+        PropertyPathScenarios.examples.map { example ->
+            DynamicTest.dynamicTest(example.name) {
+                val version = environment.versions.single { !it.baseline }
+                PropertyPathScenarios.verify(environment.case(version, "property-path-${example.name}"), example)
+            }
+        }
+
     private fun versions(vararg cases: Pair<String, (SaxonCase) -> Unit>): List<DynamicTest> =
         environment.versions.flatMap { version -> cases.map { (name, scenario) -> test(version, name, scenario) } }
 

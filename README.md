@@ -22,6 +22,10 @@ If you want to include this library in your XProc pipeline, please refer to this
   when available and skips unavailable parts.
 - Table grid widths and the `docx2hub:pt-length` and `docx2hub:twips2mm`
   conversions accept decimal twip values as well as integers.
+- Property mapping strips a matching literal extraction-root prefix before
+  falling back to the existing HTML-escaped root lookup. This preserves both
+  literal-IRI main paths and encoded note paths without encoding their XPath
+  suffixes. Empty, missing and nonmatching bases retain their existing behavior.
 
 ## Maintained importer regressions
 
@@ -55,6 +59,10 @@ no source or binary patching is involved. No proprietary inputs, fonts or images
 are required. This focused coverage does not claim full DOCX/XProc acceptance.
 An additional importer regression checks catalog resolution and both source-path
 overloads with ampersands and apostrophes in the evidence directory.
+Twelve property-mapping cases exercise the actual `docx2hub:add-props` attribute
+template: literal and encoded roots, notes, reserved characters, authored Unicode
+XPath names, already encoded caller paths, and empty, missing, nonmatching and
+embedded-base behavior. These focused tests do not establish full consumer parity.
 
 Evidence (exact commands, exit statuses, logs and XML) is retained outside the
 source checkout; the directory is printed by the test JVM. Choose a fresh
@@ -70,6 +78,7 @@ Focused behavior check, formatting, and non-writing quality checks:
 
 ```sh
 tests/jvm/gradlew -p tests/jvm test --tests '*ImporterRegressionTest.widths' --no-daemon
+tests/jvm/gradlew -p tests/jvm test --tests '*ImporterRegressionTest.propertySourcePaths' --no-daemon
 tests/jvm/gradlew -p tests/jvm ktlintFormat --no-daemon
 tests/jvm/gradlew -p tests/jvm ktlintCheck detektMain detektTest --no-daemon
 ```
@@ -77,4 +86,7 @@ tests/jvm/gradlew -p tests/jvm ktlintCheck detektMain detektTest --no-daemon
 The implementation/test pair is [WidthScenarios.kt](tests/jvm/src/main/kotlin/org/cartavelio/docx2hub/WidthScenarios.kt)
 and [ImporterRegressionTest.kt](tests/jvm/src/test/kotlin/org/cartavelio/docx2hub/ImporterRegressionTest.kt).
 Compilation during development: `tests/jvm/gradlew -p tests/jvm compileKotlin compileTestKotlin`.
+The property-path implementation/test pair is
+[map-props.xsl](xsl/modules/prop-mapping/map-props.xsl) and
+[PropertyPathScenarios.kt](tests/jvm/src/main/kotlin/org/cartavelio/docx2hub/PropertyPathScenarios.kt).
 New harness code has warnings-as-errors, no suppressions and no analyzer baseline.
