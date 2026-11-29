@@ -35,6 +35,10 @@ If you want to include this library in your XProc pipeline, please refer to this
   literal-IRI main paths and encoded note paths without encoding their XPath
   suffixes. Empty, missing and nonmatching bases retain their existing behavior.
 
+- MathML text retains explicit `mathvariant="normal"` when `mspace` whitespace
+  handling splits off leading/trailing spaces, including overrides inside bold scopes.
+  This intentionally corrects the former omission; absent variants remain absent.
+
 ## Maintained importer regressions
 
 The test-only Kotlin/JVM harness lives in [tests/jvm](tests/jvm). Its sole
@@ -85,6 +89,16 @@ The historical sources must reproduce lost roles (and missing simple-field links
 the current source must preserve the expected semantic roles and all saved text.
 This executes the normal XSLT handlers without source patches or handler stubs;
 it does not execute the XProc transport or establish renderer/PDF acceptance.
+
+The CC0 synthetic [MathTextScenarios.kt](tests/jvm/src/main/kotlin/org/cartavelio/docx2hub/MathTextScenarios.kt)
+checks the real `join-runs` handler and its
+[OMML helper](xsl/omml2mml/omml2mml.xsl) in all four whitespace modes.
+It checks explicit normal overrides under bold, bold/italic/empty/absent variants,
+spaces, empty text, textual dashes, unrelated attributes, and grouped normal `mi`
+tokens reprocessed as `mtext`. Assertions check semantic attributes, ordered tokens,
+text and space widths. The `mspace` normal assertion deliberately supersedes the
+former omission behavior; historical source snapshots and outputs are unchanged.
+Run it with `tests/jvm/gradlew -p tests/jvm test --tests '*ImporterRegressionTest.mathTextWhitespace' --no-daemon`.
 
 Evidence (exact commands, exit statuses, logs and XML) is retained outside the
 source checkout; the directory is printed by the test JVM. Choose a fresh
