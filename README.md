@@ -100,6 +100,13 @@ text and space widths. The `mspace` normal assertion deliberately supersedes the
 former omission behavior; historical source snapshots and outputs are unchanged.
 Run it with `tests/jvm/gradlew -p tests/jvm test --tests '*ImporterRegressionTest.mathTextWhitespace' --no-daemon`.
 
+The separate [complete importer regression](tests/full-importer/README.md) packages
+a public synthetic DOCX and executes the supported XProc `docx2hub:convert` graph.
+It compares the entire parsed Hub document against an independently frozen full
+pipeline and requires a pre-fix mismatch and corrected match. It requires the
+external runtime images described there. Full baseline DOCX-to-HTML corpus
+acceptance remains mandatory in Scripello after owner landing.
+
 Evidence (exact commands, exit statuses, logs and XML) is retained outside the
 source checkout; the directory is printed by the test JVM. Choose a fresh
 `-PimporterEvidenceDir=/absolute/external/directory` for each execution. A reusable
