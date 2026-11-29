@@ -101,20 +101,17 @@ former omission behavior; historical source snapshots and outputs are unchanged.
 Run it with `tests/jvm/gradlew -p tests/jvm test --tests '*ImporterRegressionTest.mathTextWhitespace' --no-daemon`.
 
 The separate [complete importer regression](tests/full-importer/README.md) packages
-a public synthetic DOCX and executes the supported XProc `docx2hub:convert` graph.
-It compares the entire parsed Hub document against an independently frozen full
-pipeline and requires a pre-fix mismatch and corrected match. It requires the
-external runtime images described there. Full baseline DOCX-to-HTML corpus
-acceptance remains mandatory in Scripello after owner landing.
+a public synthetic DOCX for full XProc baseline comparison. See its README for
+the comparison contract, runtime requirements and consumer acceptance boundaries.
 
-Evidence (exact commands, exit statuses, logs and XML) is retained outside the
-source checkout; the directory is printed by the test JVM. Choose a fresh
+JVM harness evidence (exact commands, exit statuses, logs and XML) is retained
+outside the source checkout; the directory is printed by the test JVM. Choose a fresh
 `-PimporterEvidenceDir=/absolute/external/directory` for each execution. A reusable
 external dependency cache can be specified separately with
 `-PimporterDependencyDir=/absolute/external/cache`. Downloads of Saxon HE 12.10,
 XML Resolver 6.1.0 and immutable transpect/xslt-util source are SHA-256 verified;
 the Gradle wrapper distribution and build plugin/dependency versions are pinned.
-CI runs the full check directly on pull requests and uploads synthetic evidence
+CI runs the full JVM check directly on pull requests and uploads synthetic evidence
 and JUnit results.
 
 Focused behavior check, formatting, and non-writing quality checks:
