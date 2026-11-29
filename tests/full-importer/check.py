@@ -131,14 +131,12 @@ def main():
                         help="Supported Calabash graph/runtime, local sha256 image ID")
     parser.add_argument("--before", required=True, help="Pre-fix source commit")
     parser.add_argument("--evidence", type=Path, required=True,
-                        help="Fresh output directory inside this worktree")
+                        help="Fresh output directory for private execution evidence")
     args = parser.parse_args()
     for image in (args.reference_image, args.runtime_image):
         if not re.fullmatch(r"sha256:[0-9a-f]{64}", image):
             parser.error("Images must use immutable local sha256 IDs")
     evidence = args.evidence.resolve()
-    if not evidence.is_relative_to(ROOT):
-        parser.error("Evidence must stay inside this worktree")
     evidence.mkdir(parents=True, exist_ok=False)
     revision = run(["git", "rev-parse", "HEAD"], cwd=ROOT,
                    capture_output=True, text=True).stdout.strip()
