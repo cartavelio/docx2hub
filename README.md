@@ -35,6 +35,10 @@ If you want to include this library in your XProc pipeline, please refer to this
   literal-IRI main paths and encoded note paths without encoding their XPath
   suffixes. Empty, missing and nonmatching bases retain their existing behavior.
 
+- MathML text retains explicit `mathvariant="normal"` when `mspace` whitespace
+  handling splits off leading/trailing spaces, including overrides inside bold scopes.
+  This intentionally corrects the former omission; absent variants remain absent.
+
 ## Maintained importer regressions
 
 The test-only Kotlin/JVM harness lives in [tests/jvm](tests/jvm). Its sole
@@ -86,14 +90,28 @@ the current source must preserve the expected semantic roles and all saved text.
 This executes the normal XSLT handlers without source patches or handler stubs;
 it does not execute the XProc transport or establish renderer/PDF acceptance.
 
-Evidence (exact commands, exit statuses, logs and XML) is retained outside the
-source checkout; the directory is printed by the test JVM. Choose a fresh
+The CC0 synthetic [MathTextScenarios.kt](tests/jvm/src/main/kotlin/org/cartavelio/docx2hub/MathTextScenarios.kt)
+checks the real `join-runs` handler and its
+[OMML helper](xsl/omml2mml/omml2mml.xsl) in all four whitespace modes.
+It checks explicit normal overrides under bold, bold/italic/empty/absent variants,
+spaces, empty text, textual dashes, unrelated attributes, and grouped normal `mi`
+tokens reprocessed as `mtext`. Assertions check semantic attributes, ordered tokens,
+text and space widths. The `mspace` normal assertion deliberately supersedes the
+former omission behavior; historical source snapshots and outputs are unchanged.
+Run it with `tests/jvm/gradlew -p tests/jvm test --tests '*ImporterRegressionTest.mathTextWhitespace' --no-daemon`.
+
+The separate [complete importer regression](tests/full-importer/README.md) packages
+a public synthetic DOCX for full XProc baseline comparison. See its README for
+the comparison contract, runtime requirements and consumer acceptance boundaries.
+
+JVM harness evidence (exact commands, exit statuses, logs and XML) is retained
+outside the source checkout; the directory is printed by the test JVM. Choose a fresh
 `-PimporterEvidenceDir=/absolute/external/directory` for each execution. A reusable
 external dependency cache can be specified separately with
 `-PimporterDependencyDir=/absolute/external/cache`. Downloads of Saxon HE 12.10,
 XML Resolver 6.1.0 and immutable transpect/xslt-util source are SHA-256 verified;
 the Gradle wrapper distribution and build plugin/dependency versions are pinned.
-CI runs the full check directly on pull requests and uploads synthetic evidence
+CI runs the full JVM check directly on pull requests and uploads synthetic evidence
 and JUnit results.
 
 Focused behavior check, formatting, and non-writing quality checks:

@@ -7,6 +7,15 @@ import org.junit.jupiter.api.TestFactory
 /** Every test executes the real importer; the two baselines must reproduce their failures. */
 class ImporterRegressionTest {
     @TestFactory
+    fun mathTextWhitespace(): List<DynamicTest> =
+        listOf("mspace", "xml-space", "figure-space", "none").map { mode ->
+            val version = environment.versions.single { !it.baseline }
+            DynamicTest.dynamicTest(mode) {
+                MathTextScenarios.verify(environment.case(version, "math-text-$mode"), mode)
+            }
+        }
+
+    @TestFactory
     fun widths(): List<DynamicTest> =
         versions(
             "widths" to WidthScenarios::widths,
