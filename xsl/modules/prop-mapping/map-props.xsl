@@ -89,6 +89,9 @@
                                then replace(../../w:styles/@xml:lang, '^(\p{Lu}+-\p{Ll}+).*$', '$1')
                                else replace(../../w:styles/@xml:lang, '^(\p{Ll}+).*$', '$1')"/>  
       </xsl:if>
+      <xsl:if test="docx2hub:default-para-direction(../../w:styles) eq 'rtl'">
+        <xsl:attribute name="css:direction" select="'rtl'"/>
+      </xsl:if>
       <xsl:attribute name="version" select="concat('5.1-variant le-tex_Hub-', $hub-version)"/>
       <xsl:attribute name="css:version" select="concat('3.0-variant le-tex_Hub-', $hub-version)" />
       <xsl:if test="not($hub-version eq '1.0')">
@@ -392,6 +395,20 @@
         <xsl:element name="{if ($hub-version = '1.0') then 'style' else 'css:rule'}">
           <xsl:apply-templates select="." mode="docx2hub:XML-Hubformat-add-properties_layout-type"/>
           <xsl:sequence select="$atts"/>
+          <xsl:if test="@w:type = 'paragraph' and empty($atts[self::docx2hub:attribute][@name = 'css:direction'])">
+            <xsl:variable name="doc-dir" as="xs:string?"
+              select="docx2hub:doc-default-direction(root(.)/w:root/w:styles)"/>
+            <xsl:variable name="default-dir" as="xs:string?"
+              select="docx2hub:default-para-direction(root(.)/w:root/w:styles)"/>
+            <xsl:choose>
+              <xsl:when test="$doc-dir eq 'rtl' and not($default-dir eq 'rtl')">
+                <docx2hub:attribute name="css:direction">rtl</docx2hub:attribute>
+              </xsl:when>
+              <xsl:when test="$default-dir eq 'rtl' and not($doc-dir eq 'rtl')">
+                <docx2hub:attribute name="css:direction">ltr</docx2hub:attribute>
+              </xsl:when>
+            </xsl:choose>
+          </xsl:if>
           <xsl:choose>
             <xsl:when test="$hub-version = '1.0'">
               <docx2hub:attribute name="role">
@@ -442,6 +459,34 @@
   <!-- The most specific style comes first, the one that it is based on comes next, etc.
     I put it in a document node in order to avoid getting them ordered in document order 
     when I output a sequence of w:style elements. -->
+  <xsl:function name="docx2hub:bidi-direction" as="xs:string?">
+    <xsl:param name="bidi" as="element(w:bidi)?"/>
+    <xsl:sequence select="if (empty($bidi))
+                          then ()
+                          else if ($bidi/@w:val = ('0', 'false', 'off'))
+                               then 'ltr'
+                               else 'rtl'"/>
+  </xsl:function>
+
+  <xsl:function name="docx2hub:doc-default-direction" as="xs:string?">
+    <xsl:param name="styles" as="element(w:styles)?"/>
+    <xsl:sequence select="docx2hub:bidi-direction($styles/w:docDefaults/w:pPrDefault/w:pPr/w:bidi[1])"/>
+  </xsl:function>
+
+  <xsl:function name="docx2hub:default-para-direction" as="xs:string?">
+    <xsl:param name="styles" as="element(w:styles)?"/>
+    <xsl:variable name="normal" as="element(w:style)?"
+      select="($styles/w:style[@w:type = 'paragraph'][@w:default = '1'],
+               $styles/w:style[@w:type = 'paragraph'][w:name/@w:val = 'Normal'])[1]"/>
+    <xsl:variable name="chain-bidi" as="element(w:bidi)?"
+      select="if (exists($normal))
+              then (docx2hub:based-on-chain($normal)/*/w:pPr/w:bidi)[1]
+              else ()"/>
+    <xsl:sequence select="(docx2hub:bidi-direction($chain-bidi),
+                           docx2hub:doc-default-direction($styles),
+                           $styles/@css:direction)[1]"/>
+  </xsl:function>
+
   <xsl:function name="docx2hub:based-on-chain" as="document-node()">
     <xsl:param name="initial" as="element(w:style)*"/>
     <xsl:variable name="next" as="element(w:style)?" 
@@ -808,7 +853,7 @@
 
       <xsl:when test=". eq 'docx-boolean-prop'">
         <xsl:choose>
-          <xsl:when test="$val/@w:val = ('0','false') and exists(../@default)">
+          <xsl:when test="$val/@w:val = ('0','false','off') and exists(../@default)">
             <docx2hub:attribute name="{../@target-name}"><xsl:value-of select="../@default" /></docx2hub:attribute>
           </xsl:when>
           <xsl:otherwise>
