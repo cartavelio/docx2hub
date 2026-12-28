@@ -77,15 +77,23 @@ class ImporterRegressionTest {
 
     @TestFactory
     fun runBidiLanguageScoping(): List<DynamicTest> =
-        BidiDirectionScenarios.runLanguageCases.map { scenario ->
+        RunBidiLanguageScenarios.cases.map { scenario ->
             DynamicTest.dynamicTest(scenario.name) {
                 val version = environment.versions.single { !it.baseline }
-                BidiDirectionScenarios.verifyRunLanguage(
+                RunBidiLanguageScenarios.verify(
                     environment.case(version, "bidi-lang-${scenario.name}"),
                     scenario,
                 )
             }
         }
+
+    @Test
+    fun textboxParagraphMarkNotTreatedAsRun() {
+        val version = environment.versions.single { !it.baseline }
+        RunBidiLanguageScenarios.verifyTextboxParagraphMarkNotRun(
+            environment.case(version, "bidi-lang-textbox-ppr-rpr"),
+        )
+    }
 
     @TestFactory
     fun notePropertiesAndEndnoteFormat(): List<DynamicTest> =

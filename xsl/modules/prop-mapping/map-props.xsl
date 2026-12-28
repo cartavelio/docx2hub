@@ -490,16 +490,35 @@
   <xsl:function name="docx2hub:run-rtl-active" as="xs:boolean">
     <xsl:param name="rPr" as="element(w:rPr)?"/>
     <xsl:variable name="direct-rtl" as="element(w:rtl)?" select="$rPr/w:rtl[last()]"/>
+    <xsl:variable name="styles" as="element(w:styles)?"
+      select="if (exists($rPr)) then root($rPr)/w:root/w:styles[1] else ()"/>
     <xsl:variable name="rStyle-id" as="xs:string?" select="$rPr/w:rStyle/@w:val[1]"/>
     <xsl:variable name="rStyle" as="element(w:style)?"
-      select="if (empty($direct-rtl) and exists($rStyle-id))
+      select="if (exists($rStyle-id))
               then key('docx2hub:style', $rStyle-id, root($rPr))[1]
               else ()"/>
-    <xsl:variable name="style-rtl" as="element(w:rtl)?"
+    <xsl:variable name="char-style-rtl" as="element(w:rtl)?"
       select="if (exists($rStyle))
-              then (docx2hub:based-on-chain($rStyle)/*/w:rPr/w:rtl)[1]
+              then (docx2hub:based-on-chain($rStyle)/*/w:rPr/w:rtl[last()])[1]
               else ()"/>
-    <xsl:variable name="effective-rtl" as="element(w:rtl)?" select="($direct-rtl, $style-rtl)[1]"/>
+    <xsl:variable name="para" as="element(w:p)?" select="$rPr/parent::w:r/ancestor::w:p[1]"/>
+    <xsl:variable name="pStyle-id" as="xs:string?" select="$para/w:pPr/w:pStyle/@w:val[1]"/>
+    <xsl:variable name="pStyle" as="element(w:style)?"
+      select="if (empty($para))
+              then ()
+              else if (exists($pStyle-id))
+                   then key('docx2hub:style', $pStyle-id, root($rPr))[1]
+                   else ($styles/w:style[@w:type = 'paragraph'][@w:default = '1'],
+                         $styles/w:style[@w:type = 'paragraph'][w:name/@w:val = 'Normal'])[1]"/>
+    <xsl:variable name="para-style-rtl" as="element(w:rtl)?"
+      select="if (exists($pStyle))
+              then (docx2hub:based-on-chain($pStyle)/*/w:rPr/w:rtl[last()])[1]
+              else ()"/>
+    <xsl:variable name="doc-default-rtl" as="element(w:rtl)?"
+      select="($styles/w:docDefaults/w:rPrDefault/w:rPr/w:rtl[last()],
+               $styles/w:docDefaults/w:rPrDefault/w:rtl[last()])[1]"/>
+    <xsl:variable name="effective-rtl" as="element(w:rtl)?"
+      select="($direct-rtl, $char-style-rtl, $para-style-rtl, $doc-default-rtl)[1]"/>
     <xsl:sequence select="exists($effective-rtl) and not($effective-rtl/@w:val = ('0', 'false', 'off'))"/>
   </xsl:function>
 
@@ -842,9 +861,11 @@
                               else if (matches($stringval, 'English'))
                                 then 'en-US'
                                else replace($stringval, '^(\p{Lu}+-\p{Ll}+).*$', '$1')"/>
+        <xsl:variable name="nearest-rPr" as="element(w:rPr)?" select="$val/ancestor::w:rPr[1]"/>
+        <xsl:variable name="is-run-rPr" as="xs:boolean" select="exists($nearest-rPr/parent::w:r)"/>
         <xsl:if test="normalize-space($repl)">
           <xsl:choose>
-            <xsl:when test="$val/self::w:lang[@w:val and @w:bidi] and docx2hub:run-rtl-active($val/ancestor::w:rPr[1])">
+            <xsl:when test="$val/self::w:lang[@w:val and @w:bidi] and docx2hub:run-rtl-active($nearest-rPr)">
               <docx2hub:attribute name="{../@target-name}">
                 <xsl:value-of select="if($lang-variant eq 'yes') 
                                   then replace($val/@w:bidi, '^(\p{Lu}+-\p{Ll}+).*$', '$1')
@@ -858,13 +879,25 @@
             </xsl:otherwise>
           </xsl:choose>
         </xsl:if>
-        <xsl:if test="$val/self::w:lang[not(@w:val)]/@w:bidi
-                      and (not($val/ancestor::w:r) or docx2hub:run-rtl-active($val/ancestor::w:rPr[1]))">
-          <docx2hub:attribute name="docx2hub:rtl-lang">
-            <xsl:value-of select="if($lang-variant eq 'yes') 
-                                  then replace($val/@w:bidi, '^(\p{Lu}+-\p{Ll}+).*$', '$1')
-                                  else replace($val/@w:bidi, '^(\p{Ll}+).*$', '$1')"/>  
-          </docx2hub:attribute>
+        <xsl:if test="$val/self::w:lang[not(@w:val)]/@w:bidi">
+          <xsl:choose>
+            <xsl:when test="$is-run-rPr">
+              <xsl:if test="docx2hub:run-rtl-active($nearest-rPr)">
+                <docx2hub:attribute name="{../@target-name}">
+                  <xsl:value-of select="if($lang-variant eq 'yes') 
+                                        then replace($val/@w:bidi, '^(\p{Lu}+-\p{Ll}+).*$', '$1')
+                                        else replace($val/@w:bidi, '^(\p{Ll}+).*$', '$1')"/>
+                </docx2hub:attribute>
+              </xsl:if>
+            </xsl:when>
+            <xsl:otherwise>
+              <docx2hub:attribute name="docx2hub:rtl-lang">
+                <xsl:value-of select="if($lang-variant eq 'yes') 
+                                      then replace($val/@w:bidi, '^(\p{Lu}+-\p{Ll}+).*$', '$1')
+                                      else replace($val/@w:bidi, '^(\p{Ll}+).*$', '$1')"/>  
+              </docx2hub:attribute>
+            </xsl:otherwise>
+          </xsl:choose>
         </xsl:if>
       </xsl:when>
 
