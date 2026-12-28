@@ -158,6 +158,22 @@
             </xsl:for-each>
           </keywordset>
         </xsl:if>
+        <xsl:variable name="doc-fnpr" as="element(w:footnotePr)?" select="../../w:settings/w:footnotePr[1]"/>
+        <xsl:variable name="doc-enpr" as="element(w:endnotePr)?" select="../../w:settings/w:endnotePr[1]"/>
+        <xsl:if test="exists(($doc-fnpr, $doc-enpr)/(w:pos | w:numFmt | w:numStart | w:numRestart)[@w:val])">
+          <keywordset role="docx2hub:note-settings">
+            <xsl:for-each select="$doc-fnpr/(w:pos | w:numFmt | w:numStart | w:numRestart)[@w:val]">
+              <keyword role="footnote-{local-name()}">
+                <xsl:value-of select="@w:val"/>
+              </keyword>
+            </xsl:for-each>
+            <xsl:for-each select="$doc-enpr/(w:pos | w:numFmt | w:numStart | w:numRestart)[@w:val]">
+              <keyword role="endnote-{local-name()}">
+                <xsl:value-of select="@w:val"/>
+              </keyword>
+            </xsl:for-each>
+          </keywordset>
+        </xsl:if>
         <xsl:if test="exists(/w:root/w:containerProps/customProps:Properties/customProps:property)">
           <keywordset role="custom-meta">
             <xsl:apply-templates mode="#current" 
@@ -555,7 +571,7 @@
   <xsl:template match="w:shd[../w:highlight]" mode="docx2hub:add-props" priority="2"/>
 
   <xsl:template match="w:sectPr[parent::w:pPr]" mode="docx2hub:add-props" priority="+2">
-    <xsl:apply-templates select="w:pgSz | w:footnotePr" mode="#current"/>
+    <xsl:apply-templates select="w:pgSz | w:footnotePr | w:endnotePr" mode="#current"/>
   </xsl:template>
   
   <!-- As a collateral, move column/page breaking instructions to the previous para and 
@@ -593,7 +609,7 @@
       <xsl:copy>
         <xsl:attribute name="docx2hub:sectPr" select="'true'"/>
         <xsl:attribute name="docx2hub:removable" select="'true'"/>
-        <xsl:apply-templates select="descendant::w:footnotePr" mode="#current"/>
+        <xsl:apply-templates select="descendant::w:footnotePr | descendant::w:endnotePr" mode="#current"/>
       </xsl:copy>
     </xsl:if>
   </xsl:template>

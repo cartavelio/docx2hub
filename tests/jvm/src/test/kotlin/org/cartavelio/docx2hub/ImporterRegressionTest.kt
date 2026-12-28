@@ -67,6 +67,15 @@ class ImporterRegressionTest {
         ).map { (name, scenario) -> test(environment.versions.single { !it.baseline }, name, scenario) }
 
     @TestFactory
+    fun notePropertiesAndEndnoteFormat(): List<DynamicTest> =
+        NotePropertiesScenarios.cases.map { scenario ->
+            DynamicTest.dynamicTest(scenario.name) {
+                val version = environment.versions.single { !it.baseline }
+                NotePropertiesScenarios.verify(environment.case(version, "note-props-${scenario.name}"), scenario)
+            }
+        }
+
+    @TestFactory
     fun propertySourcePaths(): List<DynamicTest> =
         PropertyPathScenarios.examples.map { example ->
             DynamicTest.dynamicTest(example.name) {

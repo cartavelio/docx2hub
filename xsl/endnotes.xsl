@@ -88,7 +88,7 @@
   
   <xsl:template match="w:endnoteRef" mode="docx2hub:join-instrText-runs">
     <xsl:param name="identifier" select="false()" tunnel="yes"/>
-    <xsl:param name="footnotePrs" as="element(w:footnotePr)*" tunnel="yes"/>
+    <xsl:param name="endnotePrs" as="element(w:endnotePr)*" tunnel="yes"/>
     <xsl:param name="sect-boundaries" as="element(*)*" tunnel="yes"/>
     <xsl:choose>
       <xsl:when test="$identifier">
@@ -98,16 +98,16 @@
                       select="($sect-boundaries[. &lt;&lt; $fnref/..])[last()]"/>
         <xsl:variable name="following-boundary" as="element(*)?" 
                       select="($sect-boundaries[. >> $fnref/..])[1]"/>
-        <xsl:variable name="fnpr" as="element(w:footnotePr)?" 
-                      select="($footnotePrs[. >> $fnref/..]
-                                           [.. is $following-boundary],
-                               if ($docx2hub:use-document-footnotePr-settings) 
-                               then /*/w:settings/w:footnotePr else ())[1]"/>
-        <xsl:variable name="section-reset" as="xs:boolean" 
-                      select="exists($fnpr/w:numRestart[@w:val='eachSect'])"/>
-        <xsl:variable name="endnote-num-format" 
-                      select="$fnpr/w:numFmt/@w:val" as="xs:string?"/>
-        <xsl:variable name="startnum" as="xs:integer" select="xs:integer(($fnpr/w:numStart/@w:val, 1)[1])"/>
+        <xsl:variable name="sect-enpr" as="element(w:endnotePr)?"
+                      select="($endnotePrs[. >> $fnref/..][.. is $following-boundary])[1]"/>
+        <xsl:variable name="doc-enpr" as="element(w:endnotePr)?"
+                      select="/*/w:settings/w:endnotePr[1]"/>
+        <xsl:variable name="section-reset" as="xs:boolean"
+                      select="($sect-enpr/w:numRestart/@w:val, $doc-enpr/w:numRestart/@w:val)[1] eq 'eachSect'"/>
+        <xsl:variable name="endnote-num-format" as="xs:string?"
+                      select="($sect-enpr/w:numFmt/@w:val, $doc-enpr/w:numFmt/@w:val)[1]"/>
+        <xsl:variable name="startnum" as="xs:integer"
+                      select="xs:integer(($sect-enpr/w:numStart/@w:val, $doc-enpr/w:numStart/@w:val, 1)[1])"/>
         <xsl:variable name="provisional-endnote-number" as="xs:string">
           <xsl:number value="if (exists($fnref)) 
                              then count(distinct-values($fnref[1]/preceding::w:endnoteReference[not(@w:customMarkFollows = 
@@ -123,7 +123,7 @@
                                    $startnum)" 
                       format="{if ($endnote-num-format)
                                then tr:get-numbering-format($endnote-num-format, '') 
-                               else '1'}"/>
+                               else 'i'}"/>
         </xsl:variable>
         <xsl:variable name="cardinality" select="if (matches($provisional-endnote-number,'^\*†‡§[0-9]+\*†‡§$'))
                                                  then xs:integer(replace($provisional-endnote-number, '^\*†‡§([0-9]+)\*†‡§$', '$1'))
