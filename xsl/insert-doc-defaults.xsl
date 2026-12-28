@@ -26,6 +26,7 @@
   xmlns:ct="http://schemas.openxmlformats.org/package/2006/content-types"
   xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
   xmlns:docx2hub="http://transpect.io/docx2hub"
+  xmlns:css="http://www.w3.org/1996/css"
   exclude-result-prefixes="docx2hub mml tr dbk cp"
   version="2.0">
 
@@ -95,6 +96,19 @@
                       )[1]"/>
       <xsl:if test="exists($default-lang)">
         <xsl:attribute name="xml:lang" select="$default-lang"/>
+      </xsl:if>
+      <xsl:variable name="doc-default-bidi" as="element(w:bidi)?"
+        select="w:docDefaults/w:pPrDefault/w:pPr/w:bidi[1]"/>
+      <xsl:variable name="normal-bidi" as="element(w:bidi)?"
+        select="$normal/w:pPr/w:bidi[1]"/>
+      <xsl:variable name="default-direction" as="xs:string?"
+        select="if (exists($normal-bidi))
+                then (if ($normal-bidi/@w:val = ('0', 'false', 'off')) then 'ltr' else 'rtl')
+                else if (exists($doc-default-bidi))
+                     then (if ($doc-default-bidi/@w:val = ('0', 'false', 'off')) then 'ltr' else 'rtl')
+                     else ()"/>
+      <xsl:if test="$default-direction eq 'rtl'">
+        <xsl:attribute name="css:direction" select="'rtl'"/>
       </xsl:if>
       <xsl:apply-templates select="@*, * except w:latentStyles" mode="#current">
         <xsl:with-param name="default-font" select="$default-font" tunnel="yes"/>
