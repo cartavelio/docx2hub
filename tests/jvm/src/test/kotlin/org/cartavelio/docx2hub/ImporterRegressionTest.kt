@@ -67,6 +67,15 @@ class ImporterRegressionTest {
         ).map { (name, scenario) -> test(environment.versions.single { !it.baseline }, name, scenario) }
 
     @TestFactory
+    fun defaultParagraphDirection(): List<DynamicTest> =
+        BidiDirectionScenarios.cases.map { scenario ->
+            DynamicTest.dynamicTest(scenario.name) {
+                val version = environment.versions.single { !it.baseline }
+                BidiDirectionScenarios.verify(environment.case(version, "bidi-${scenario.name}"), scenario)
+            }
+        }
+
+    @TestFactory
     fun propertySourcePaths(): List<DynamicTest> =
         PropertyPathScenarios.examples.map { example ->
             DynamicTest.dynamicTest(example.name) {
