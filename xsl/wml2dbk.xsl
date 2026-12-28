@@ -1678,7 +1678,7 @@
   
 
   <!-- w:sectPr ignorieren -->
-  <xsl:template match="w:sectPr | w:pgSz | w:footnotePr" mode="wml-to-dbk"/>
+  <xsl:template match="w:sectPr | w:pgSz | w:footnotePr | w:endnotePr" mode="wml-to-dbk"/>
  
   <xsl:template match="w:tcPr" mode="wml-to-dbk"/>
 
