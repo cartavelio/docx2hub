@@ -16,6 +16,15 @@ class ImporterRegressionTest {
         }
 
     @TestFactory
+    fun phantomNamespace(): List<DynamicTest> =
+        PhantomScenarios.examples.map { example ->
+            DynamicTest.dynamicTest(example.name) {
+                val version = environment.versions.single { !it.baseline }
+                PhantomScenarios.verify(environment.case(version, "phantom-${example.name}"), example)
+            }
+        }
+
+    @TestFactory
     fun widths(): List<DynamicTest> =
         versions(
             "widths" to WidthScenarios::widths,
