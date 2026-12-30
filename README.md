@@ -38,6 +38,7 @@ If you want to include this library in your XProc pipeline, please refer to this
 - MathML text retains explicit `mathvariant="normal"` when `mspace` whitespace
   handling splits off leading/trailing spaces, including overrides inside bold scopes.
   This intentionally corrects the former omission; absent variants remain absent.
+- Word phantoms (`m:phant`) yield `mphantom` and `mpadded` in the MathML namespace.
 
 ## Maintained importer regressions
 

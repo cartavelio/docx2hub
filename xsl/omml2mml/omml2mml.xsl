@@ -1468,7 +1468,7 @@
     <xsl:choose>
       <!-- Show the phantom contents, therefore, just use mpadded. -->
       <xsl:when test="$fShow = 1">
-        <xsl:element name="mpadded">
+        <xsl:element name="mml:mpadded">
           <xsl:call-template name="CreateMpaddedAttributes">
             <xsl:with-param name="fZeroWid" select="$fZeroWid"/>
             <xsl:with-param name="fZeroAsc" select="$fZeroAsc"/>
@@ -1482,7 +1482,7 @@
       <!-- Don't show phantom contents, but don't smash anything, therefore, just 
            use mphantom -->
       <xsl:when test="$fZeroWid=0 and $fZeroAsc=0 and $fZeroDesc=0">
-        <xsl:element name="mphantom">
+        <xsl:element name="mml:mphantom">
           <mml:mrow>
             <xsl:apply-templates select="m:e" mode="omml2mml"/>
           </mml:mrow>
@@ -1490,8 +1490,8 @@
       </xsl:when>
       <!-- Combination -->
       <xsl:otherwise>
-        <xsl:element name="mphantom">
-          <xsl:element name="mpadded">
+        <xsl:element name="mml:mphantom">
+          <xsl:element name="mml:mpadded">
             <xsl:call-template name="CreateMpaddedAttributes">
               <xsl:with-param name="fZeroWid" select="$fZeroWid"/>
               <xsl:with-param name="fZeroAsc" select="$fZeroAsc"/>
